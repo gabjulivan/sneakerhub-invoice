@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sneakerhub Invoice Generator</title>
+<meta name="claude:search" content="Invoice generator untuk toko sneaker Sneakerhub Indonesia. Isi form nama pembeli, nomor HP, alamat, pesanan, harga dan down payment, lalu invoice dengan sisa pembayaran dibuat otomatis. Bisa disalin ke WhatsApp atau disimpan sebagai PDF.">
+<style>
+:root{--bg:#f5f5f3;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--line:#e3e3df;--accent:#111;--accent-t:#fff;--ok:#1b7a3d;--warn:#b45309;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--card:#1d1d1d;--text:#f0f0f0;--muted:#a0a0a0;--line:#333;--accent:#f0f0f0;--accent-t:#111;--ok:#4ade80;--warn:#fbbf24}}
+:root[data-theme="dark"]{--bg:#121212;--card:#1d1d1d;--text:#f0f0f0;--muted:#a0a0a0;--line:#333;--accent:#f0f0f0;--accent-t:#111;--ok:#4ade80;--warn:#fbbf24}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:8px 0 2px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+label:first-child{margin-top:0}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+textarea{min-height:84px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 16px;background:var(--accent);color:var(--accent-t);cursor:pointer;width:100%;margin-top:16px}
+button.sec{background:transparent;color:var(--text);border:1px solid var(--line);margin-top:8px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.err{color:#c0392b;font-size:13px;margin-top:8px;min-height:1em}
+#inv{display:none}
+.inv-head{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid var(--text);padding-bottom:10px;margin-bottom:12px}
+.brand{font-weight:800;font-size:20px;letter-spacing:.5px}
+.meta{text-align:right;font-size:13px;color:var(--muted)}
+.meta b{color:var(--text)}
+.blk{font-size:14px;margin-bottom:12px}
+.blk .k{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.items{white-space:pre-wrap;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.sum{margin-top:12px;font-size:14px}
+.sum div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
+.sum .tot{font-weight:800;font-size:16px;border-bottom:0;border-top:2px solid var(--text);margin-top:4px;padding-top:10px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;border:1px solid currentColor}
+.badge.ok{color:var(--ok)}.badge.warn{color:var(--warn)}
+.foot{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}
+@media print{
+ :root{--bg:#fff;--card:#fff;--text:#000;--muted:#555;--line:#ccc}
+ .noprint{display:none!important}
+ body{background:#fff}.wrap{padding:0}.card{border:0;padding:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="noprint">
+  <h1>Sneakerhub Invoice Generator</h1>
+  <p class="sub">Isi form, invoice jadi otomatis.</p>
+  <div class="card">
+   <label for="nama">Nama pembeli</label>
+   <input id="nama" autocomplete="off" placeholder="Contoh: Budi Santoso">
+   <label for="hp">No HP</label>
+   <input id="hp" inputmode="tel" autocomplete="off" placeholder="08123456789">
+   <label for="alamat">Alamat</label>
+   <textarea id="alamat" placeholder="Alamat lengkap pengiriman"></textarea>
+   <label for="pesanan">Pesanan</label>
+   <textarea id="pesanan" placeholder="Salomon XT-6 OG, size 42 (satu item per baris)"></textarea>
+   <div class="row">
+    <div><label for="harga">Harga (Rp)</label><input id="harga" inputmode="numeric" autocomplete="off" placeholder="2.500.000"></div>
+    <div><label for="dp">Down payment (Rp)</label><input id="dp" inputmode="numeric" autocomplete="off" placeholder="500.000"></div>
+   </div>
+   <div class="err" id="err"></div>
+   <button id="gen" type="button">Generate invoice</button>
+   <button id="reset" class="sec" type="button">Kosongkan form</button>
+  </div>
+ </div>
+
+ <div id="inv" class="card">
+  <div class="inv-head">
+   <div><div class="brand">SNEAKERHUB</div><div style="font-size:12px;color:var(--muted)">Indonesia</div></div>
+   <div class="meta"><b id="vNo"></b><br><span id="vTgl"></span></div>
+  </div>
+  <div class="blk"><div class="k">Pembeli</div><b id="vNama"></b><br><span id="vHp"></span><br><span id="vAlamat" style="white-space:pre-wrap"></span></div>
+  <div class="blk"><div class="k">Pesanan</div><div class="items" id="vPesanan"></div></div>
+  <div class="sum">
+   <div><span>Total harga</span><b id="vHarga"></b></div>
+   <div><span>Down payment</span><b id="vDp"></b></div>
+   <div class="tot"><span>Sisa pembayaran</span><span id="vSisa"></span></div>
+  </div>
+  <div style="margin-top:12px">Status: <span class="badge" id="vStatus"></span></div>
+  <div class="foot">Terima kasih sudah belanja di Sneakerhub Indonesia.</div>
+  <div class="noprint">
+   <div class="btns">
+    <button id="copy" type="button">Salin untuk WhatsApp</button>
+    <button id="newb" class="sec" type="button" style="margin-top:16px">Invoice baru</button>
+   </div>
+   <div class="err" id="msg" style="color:var(--muted)">Untuk PDF: pakai Export, lalu PDF di halaman artifact ini.</div>
+  </div>
+ </div>
+</div>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ var cur=null;
+ function digits(s){return parseInt(String(s).replace(/\D/g,''),10)||0}
+ function rp(n){return 'Rp '+n.toLocaleString('id-ID')}
+ function bindMoney(el){el.addEventListener('input',function(){var n=digits(el.value);el.value=n?n.toLocaleString('id-ID'):''})}
+ bindMoney($('harga'));bindMoney($('dp'));
+ function nextNo(){
+  var d=new Date(),p=function(x){return String(x).padStart(2,'0')};
+  var day=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
+  var n=1;
+  try{
+   var raw=localStorage.getItem('sh_inv_counter');
+   var o=raw?JSON.parse(raw):{};
+   n=(o.day===day?o.n:0)+1;
+   localStorage.setItem('sh_inv_counter',JSON.stringify({day:day,n:n}));
+  }catch(e){n=Math.floor(Math.random()*900)+100}
+  return 'SH-'+day+'-'+String(n).padStart(3,'0');
+ }
+ $('gen').addEventListener('click',function(){
+  var nama=$('nama').value.trim(),hp=$('hp').value.trim(),alamat=$('alamat').value.trim(),pesanan=$('pesanan').value.trim();
+  var harga=digits($('harga').value),dp=digits($('dp').value);
+  var err='';
+  if(!nama||!hp||!alamat||!pesanan)err='Nama, No HP, Alamat, dan Pesanan wajib diisi.';
+  else if(!harga)err='Harga wajib diisi.';
+  else if(dp>harga)err='Down payment tidak boleh lebih besar dari harga.';
+  $('err').textContent=err;
+  if(err)return;
+  var sisa=harga-dp;
+  var tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  var no=nextNo();
+  var status=sisa===0?'LUNAS':'DP DITERIMA';
+  cur={no:no,tgl:tgl,nama:nama,hp:hp,alamat:alamat,pesanan:pesanan,harga:harga,dp:dp,sisa:sisa,status:status};
+  $('vNo').textContent=no;$('vTgl').textContent=tgl;
+  $('vNama').textContent=nama;$('vHp').textContent=hp;$('vAlamat').textContent=alamat;
+  $('vPesanan').textContent=pesanan;
+  $('vHarga').textContent=rp(harga);$('vDp').textContent=rp(dp);$('vSisa').textContent=rp(sisa);
+  var b=$('vStatus');b.textContent=status;b.className='badge '+(sisa===0?'ok':'warn');
+  $('inv').style.display='block';
+  $('inv').scrollIntoView({behavior:'smooth',block:'start'});
+ });
+ $('reset').addEventListener('click',function(){
+  ['nama','hp','alamat','pesanan','harga','dp'].forEach(function(i){$(i).value=''});
+  $('err').textContent='';
+ });
+ $('newb').addEventListener('click',function(){
+  $('inv').style.display='none';
+  window.scrollTo({top:0,behavior:'smooth'});
+ });
+ $('copy').addEventListener('click',function(){
+  if(!cur)return;
+  var t='*INVOICE SNEAKERHUB INDONESIA*\n'+cur.no+'\n'+cur.tgl+'\n\n'+
+   'Nama: '+cur.nama+'\nNo HP: '+cur.hp+'\nAlamat: '+cur.alamat+'\n\n'+
+   'Pesanan:\n'+cur.pesanan+'\n\n'+
+   'Total harga: '+rp(cur.harga)+'\nDown payment: '+rp(cur.dp)+'\n*Sisa pembayaran: '+rp(cur.sisa)+'*\n'+
+   'Status: '+cur.status+'\n\nTerima kasih sudah belanja di Sneakerhub Indonesia.';
+  var done=function(ok){$('msg').textContent=ok?'Tersalin. Tinggal tempel di WhatsApp.':'Gagal menyalin, silakan salin manual.'};
+  function fallback(){
+   try{
+    var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');document.body.removeChild(ta);done(ok);
+   }catch(e){done(false)}
+  }
+  try{
+   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){done(true)},fallback)}
+   else fallback();
+  }catch(e){fallback()}
+ });
+})();
+</script>
+</body>
+</html>
